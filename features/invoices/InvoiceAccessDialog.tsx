@@ -95,7 +95,9 @@ export default function InvoiceAccessDialog({ invoice, token, purpose = 'invoice
       <button type="button" disabled={busy} onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18} /></button>
     </div>
     {step === 'choose' ? <>
-      <p className="my-4 text-sm">{purpose === 'track' ? 'Sign in to track your parcel.' : canActivate ? 'Activate your account to see the full invoice.' : 'Sign in with your purchase account to download this invoice.'}</p>
+      <p className="my-4 text-sm">{purpose === 'track'
+        ? (canActivate ? 'Activate your account to track your parcel.' : 'Sign in to track your parcel.')
+        : (canActivate ? 'Activate your account to see the full invoice.' : 'Sign in with your purchase account to download this invoice.')}</p>
       <div className="flex flex-wrap gap-2">
         {canActivate
           ? <button type="button" className={primary} onClick={() => changeStep(token ? 'activate' : 'request')}>Activate</button>

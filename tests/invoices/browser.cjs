@@ -89,7 +89,13 @@ const { readFile } = require('node:fs/promises');
    await buyer.getByLabel('Confirm new password').fill('fixture-password');
  };
  await startAccess(entry+'#activate=one-time');
- assert.equal(await buyer.getByRole('link',{name:'Track parcel TRACK42 (opens in a new tab)'}).getAttribute('href'),'https://courier.example.test/track/42');
+ // Not-yet-activated buyers get the popup from Track too, not a direct courier link.
+ await buyer.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+ assert.equal(await buyer.getByRole('link',{name:/Track parcel/}).count(),0);
+ await buyer.getByRole('button',{name:'Track parcel TRACK42 (sign in required)'}).click();
+ await buyer.getByRole('dialog').getByText('Activate your account to track your parcel.',{exact:true}).waitFor();
+ await buyer.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+ await buyer.getByRole('button',{name:'Sign in to view Invoice',exact:true}).click();
  await activate();
  await buyer.getByLabel('Confirm new password').fill('different-password');
  await buyer.getByRole('button',{name:'Activate',exact:true}).click();
