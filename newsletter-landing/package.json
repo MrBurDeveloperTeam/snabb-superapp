@@ -1,0 +1,13 @@
+{
+  "name": "snabbb-newsletter-landing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 3010",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 3010",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": { "vite": "^6.2.0" }
+}

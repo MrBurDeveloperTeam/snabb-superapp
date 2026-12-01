@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440" fill="none">
+  <defs>
+    <linearGradient id="steel"><stop stop-color="#667e80"/><stop offset=".24" stop-color="#e7eeee"/><stop offset=".48" stop-color="#fff"/><stop offset=".7" stop-color="#a5b8b8"/><stop offset="1" stop-color="#526d70"/></linearGradient>
+    <linearGradient id="block" x1="140" y1="235" x2="570" y2="355" gradientUnits="userSpaceOnUse"><stop stop-color="#359a8b"/><stop offset="1" stop-color="#155b54"/></linearGradient>
+    <linearGradient id="top" x1="150" y1="200" x2="560" y2="300" gradientUnits="userSpaceOnUse"><stop stop-color="#80c6b2"/><stop offset="1" stop-color="#3b9b88"/></linearGradient>
+    <pattern id="grit" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#405a5a" opacity=".6"/><circle cx="3.5" cy="3" r=".65" fill="#fff" opacity=".8"/></pattern>
+    <filter id="shadow" x="-30%" y="-70%" width="160%" height="240%"><feGaussianBlur stdDeviation="13"/></filter>
+    <g id="round"><rect x="-5" y="-118" width="10" height="145" rx="3" fill="url(#steel)"/><rect x="-6" y="-112" width="12" height="7" fill="#c44444"/><ellipse cy="-139" rx="12" ry="20" fill="url(#steel)"/><ellipse cy="-139" rx="12" ry="20" fill="url(#grit)"/></g>
+    <g id="taper"><rect x="-5" y="-118" width="10" height="145" rx="3" fill="url(#steel)"/><rect x="-6" y="-112" width="12" height="7" fill="#447aac"/><path d="M-5-169Q0-179 5-169L11-125Q0-117-11-125Z" fill="url(#steel)"/><path d="M-5-169Q0-179 5-169L11-125Q0-117-11-125Z" fill="url(#grit)"/></g>
+    <g id="cylinder"><rect x="-5" y="-118" width="10" height="145" rx="3" fill="url(#steel)"/><rect x="-6" y="-112" width="12" height="7" fill="#4a9b7c"/><rect x="-10" y="-172" width="20" height="51" rx="5" fill="url(#steel)"/><rect x="-10" y="-172" width="20" height="51" rx="5" fill="url(#grit)"/></g>
+  </defs>
+  <ellipse cx="367" cy="362" rx="216" ry="22" fill="#1f544b" opacity=".15" filter="url(#shadow)"/>
+  <g transform="translate(0 15) rotate(-9 360 240)">
+    <path d="M145 220L489 181L574 243L232 287Z" fill="url(#top)"/>
+    <path d="M232 287L574 243V319Q574 329 563 331L242 374Q232 375 232 364Z" fill="url(#block)"/>
+    <path d="M145 220L232 287V364L151 304Q145 300 145 293Z" fill="#257768"/>
+    <path d="M232 288L572 245" stroke="#a1d6c5" stroke-width="2"/>
+    <g fill="#1f6558"><ellipse cx="203" cy="227" rx="16" ry="7"/><ellipse cx="261" cy="220" rx="16" ry="7"/><ellipse cx="319" cy="213" rx="16" ry="7"/><ellipse cx="377" cy="206" rx="16" ry="7"/><ellipse cx="435" cy="199" rx="16" ry="7"/><ellipse cx="268" cy="263" rx="16" ry="7"/><ellipse cx="326" cy="256" rx="16" ry="7"/><ellipse cx="384" cy="249" rx="16" ry="7"/><ellipse cx="442" cy="242" rx="16" ry="7"/><ellipse cx="500" cy="235" rx="16" ry="7"/></g>
+    <use href="#round" x="203" y="204"/><use href="#taper" x="261" y="197"/><use href="#cylinder" x="319" y="190"/><use href="#round" x="377" y="183"/><use href="#taper" x="435" y="176"/>
+    <use href="#cylinder" x="268" y="240"/><use href="#round" x="326" y="233"/><use href="#taper" x="384" y="226"/><use href="#cylinder" x="442" y="219"/><use href="#round" x="500" y="212"/>
+    <path d="M259 317L344 306" stroke="#c4e7db" stroke-width="2" opacity=".6"/>
+    <text x="260" y="345" fill="#d6eee5" font-family="Arial,sans-serif" font-weight="700" font-size="16" letter-spacing="4" transform="rotate(-7 260 345)">BUR COLLECTION</text>
+  </g>
+</svg>
