@@ -1,3 +1,5 @@
+import newsletterAccess from '../newsletter-landing/server/access.js';
+
 const DEFAULT_ODOO_BASE = 'https://mrbur.odoo.com';
 const TICKETING_PATHS = new Set([
   '/api/ticketing/sso',
@@ -206,6 +208,20 @@ async function serveChunkedGameWasm(request, env, pathname) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+
+    // Asset storage can decode paths before lookup. Route their canonical form
+    // through the gate too, so /%6eewsletter cannot bypass authentication.
+    let canonicalPath = pathname;
+    try {
+      canonicalPath = new URL('https://route.invalid' + decodeURIComponent(pathname).replace(/\\/g, '/')).pathname.replace(/\/{2,}/g, '/');
+    } catch {
+      return new Response('Invalid path', { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    // Keep every newsletter path ahead of authentication/SPA asset fallbacks.
+    if (canonicalPath === '/newsletter' || canonicalPath.startsWith('/newsletter/')) {
+      return newsletterAccess.fetch(request, env);
+    }
 
     if (TICKETING_PATHS.has(pathname)) {
       return handleTicketingSso(request, env);

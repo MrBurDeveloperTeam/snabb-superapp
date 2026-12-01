@@ -8,7 +8,7 @@
     "prebuild": "node scripts/prepare-pet.mjs",
     "verify:pet": "node scripts/verify-pet.mjs",
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node newsletter-landing/tests/build-smoke.mjs --integrated",
     "preview": "vite preview"
   },
   "dependencies": {

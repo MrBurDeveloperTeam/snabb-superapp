@@ -4,6 +4,7 @@ import { createReadStream, statSync, unlinkSync, existsSync, readFileSync } from
 import { open, readFile, readdir, writeFile } from 'fs/promises';
 import { defineConfig, type UserConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { newsletterBuildPlugin } from './scripts/build-newsletter.mjs';
 
 // Fix for __dirname in ESM modules
 const __filename = fileURLToPath(import.meta.url);
@@ -232,7 +233,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           },
         }: undefined,
       },
-      plugins: [react(), sharedGamesPlugin(localPetRoot ? { packageRoot: localPetRoot } : {}), splitLargeGameAssetsForCloudflare()],
+      plugins: [react(), sharedGamesPlugin(localPetRoot ? { packageRoot: localPetRoot } : {}), splitLargeGameAssetsForCloudflare(), newsletterBuildPlugin()],
         build: {
         rollupOptions: {
           input: {
