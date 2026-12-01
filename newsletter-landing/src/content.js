@@ -39,12 +39,10 @@ export const campaign = {
     description: 'Different shapes. A closer perspective. Explore the burs behind your newsletter highlight and continue to Snabbb for product details.',
     cta: 'Take a closer look on Snabbb',
     media: {
-      type: 'image', // 'image' or 'video'; videos are silent looping previews, click opens the app.
-      src: './assets/bur-detail.svg',
+      type: 'video', // 'video' autoplays inline; 'image' displays a static image. Both use the description above.
+      src: './assets/newsletter-product-preview.mp4',
       poster: './assets/bur-detail.svg',
-      alt: 'Close-up illustration of dental bur shapes',
-      label: 'PRODUCT SPOTLIGHT',
-      caption: 'Illustrated preview',
+      alt: 'Newsletter product video preview',
     },
   },
 };

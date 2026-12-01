@@ -79,6 +79,13 @@ test('valid link serves the page, strips credentials upstream, and protects asse
   assert.equal(fetched[1].url, origin + '/newsletter/assets/app.js');
   assert.equal(fetched[1].headers.get('Cookie'), null);
   assert.match(asset.headers.get('Cache-Control'), /no-store/);
+  const video = await worker.fetch(request('/assets/preview.mp4?token=do-not-forward', {
+    headers: { Cookie: cookie, Range: 'bytes=0-1023' },
+  }), env);
+  assert.equal(video.status, 200);
+  assert.equal(fetched[2].url, origin + '/newsletter/assets/preview.mp4');
+  assert.equal(fetched[2].headers.get('Range'), 'bytes=0-1023');
+  assert.equal(fetched[2].headers.get('Cookie'), null);
   // Previously visiting an email link never enables a manually typed bare URL.
   assert.equal((await worker.fetch(request('/', { headers: { Cookie: cookie } }), env)).status, 403);
   assert.equal((await worker.fetch(request('/index.html', { headers: { Cookie: cookie } }), env)).status, 403);

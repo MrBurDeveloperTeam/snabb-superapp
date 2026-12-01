@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { destinationUrl, nextSlide, visibleBanners } from '../src/campaign-utils.js';
 import { campaign } from '../src/content.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 test('all placements go to the configured app with newsletter attribution', () => {
   for (const placement of [...campaign.banners.map((banner) => `banner-${banner.id}`), 'newsletter-detail', 'header', 'footer-cta']) {
@@ -37,4 +37,11 @@ test('bundled campaign media exists and slide IDs are unique', () => {
   const sources = [...campaign.banners.map((banner) => banner.image), campaign.story.media.src];
   for (const src of sources) assert.ok(existsSync(new URL(`../public/${src}`, import.meta.url)), `Missing ${src}`);
   assert.equal(new Set(campaign.banners.map((banner) => banner.id)).size, campaign.banners.length);
+});
+
+test('every static element queried by the page script exists in the document', () => {
+  const script = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const document = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const ids = [...script.matchAll(/\$\('#([^']+)'\)/g)].map((match) => match[1]);
+  for (const id of new Set(ids)) assert.match(document, new RegExp(`id=["']${id}["']`), `Missing #${id}`);
 });

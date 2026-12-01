@@ -47,12 +47,12 @@ media: {
 }
 ```
 
-Videos are muted, loop inline, and have a separate pause/play control. The preview itself remains a link into the app, as requested. Use footage that makes sense without audio and include its important information in the story text. Reduced-motion users see the poster until they choose Play. Failed videos fall back to the poster; failed images show an app-link message while retaining the card copy.
+Video stories show their poster as a cover with a clear play button. Selecting it opens a compact modal player with native controls for play/pause, seeking, volume, and fullscreen; closing the modal pauses playback. The separate story CTA opens the app, so using the player never triggers navigation. Use footage that makes sense without audio and include its important information in the story text. Failed videos show an in-player error while the cover and card copy remain usable.
 
 ## Behavior
 
 - A full-width banner carousel above the newsletter media and details on desktop and mobile. The banner frame preserves each complete image without cropping and keeps a stable height during rotation.
-- Entire visible banner and entire detail panel are semantic links to the app. Carousel navigation and pause controls only control the carousel.
+- Each visible banner links to the app. The detail panel keeps the video player interactive and uses a separate CTA link for the app.
 - Up to three banners automatically swipe every six seconds. Rotation pauses while the mouse is over the carousel, a banner link has keyboard focus, or the tab is hidden. Moving the mouse away resumes rotation after a fresh six-second interval. There is no Pause button. Inactive slides are excluded from keyboard navigation and screen readers. Reduced-motion preference disables autoplay and animation.
 - Email `utm_source`, `utm_medium`, `utm_campaign`, and `utm_term` carry through. `utm_content` records the clicked panel. Unrelated query parameters, tokens, and arbitrary redirect destinations are never forwarded to the app. No analytics scripts are added. The access Worker issues a 30-minute secure, HTTP-only cookie for assets only; it never unlocks the plain page URL.
 - In Odoo, use the placeholder `https://newsletter.snabbb.invalid/snabbb-newsletter-link?campaign=newsletter-discover` as the email banner/button link. The addon replaces it at send time with the actual hosted URL and a signed, expiring token. The plain hosted URL is intentionally blocked.

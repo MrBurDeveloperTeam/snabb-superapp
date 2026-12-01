@@ -33,7 +33,6 @@ function imageWithFallback(src, alt, className) {
 const banners = visibleBanners(campaign.banners);
 const carousel = $('#carousel');
 const slides = [];
-const dots = [];
 let active = 0;
 let paused = reducedMotion.matches;
 let hovering = false;
@@ -57,16 +56,6 @@ banners.forEach((banner, index) => {
   slide.append(visual, bottom);
   $('#slides').append(slide);
   slides.push(slide);
-  const dot = element('button', 'slide-dot');
-  dot.type = 'button';
-  dot.setAttribute('aria-label', `Show highlight ${index + 1}: ${banner.cta}`);
-  dot.setAttribute('aria-pressed', String(index === 0));
-  dot.addEventListener('click', () => {
-    showSlide(index, true);
-    syncRotation();
-  });
-  $('#slide-dots').append(dot);
-  dots.push(dot);
 });
 
 function showSlide(index, announce = false, direction = 1) {
@@ -85,8 +74,6 @@ function showSlide(index, announce = false, direction = 1) {
     slides[previous].animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-direction * 100}%)` }], options);
     slides[active].animate([{ transform: `translateX(${direction * 100}%)` }, { transform: 'translateX(0)' }], options);
   }
-  dots.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === active)));
-  $('#slide-counter').textContent = `${active + 1} / ${slides.length}`;
   if (announce) $('#slide-status').textContent = `Highlight ${active + 1} of ${slides.length}: ${banners[active].cta}`;
 }
 
@@ -110,7 +97,6 @@ else {
   emptyLink.href = destination('banner-empty');
   $('#slides').append(emptyLink);
 }
-$('#carousel-controls').hidden = slides.length < 2;
 for (const [selector, direction] of [['#banner-previous', -1], ['#banner-next', 1]]) {
   const button = $(selector);
   button.hidden = slides.length < 2;
@@ -125,51 +111,53 @@ const story = campaign.story;
 $('#story-eyebrow').textContent = story.eyebrow;
 $('#story-title').textContent = story.title;
 $('#story-description').textContent = story.description;
-$('#story-cta').textContent = story.cta;
+$('#story-link').textContent = story.cta;
 const media = $('#story-media');
-let video;
 if (story.media.type === 'video') {
-  video = element('video', 'story-image');
-  video.muted = true;
+  $('.story-card').classList.add('story-card-video');
+  $('.story-body').hidden = true;
+  media.classList.add('story-media-video');
+  const video = element('video', 'story-inline-video');
+  video.autoplay = true;
   video.loop = true;
+  video.muted = true;
+  video.defaultMuted = true;
   video.playsInline = true;
-  video.preload = 'metadata';
+  video.controls = true;
+  video.preload = 'auto';
+  video.setAttribute('controlslist', 'nodownload');
   video.poster = story.media.poster || '';
   video.src = story.media.src;
   video.setAttribute('aria-label', story.media.alt);
-  // Media is a preview within the link; the whole panel opens Snabbb.
+  const videoToggle = element('button', 'story-video-toggle');
+  videoToggle.type = 'button';
+  videoToggle.setAttribute('aria-label', 'Pause video');
+  videoToggle.setAttribute('data-playing', 'true');
+  videoToggle.append(element('span', 'story-video-toggle-icon'));
+
+  const syncVideoToggle = () => {
+    const playing = !video.paused && !video.ended;
+    videoToggle.dataset.playing = String(playing);
+    videoToggle.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
+  };
+  videoToggle.addEventListener('click', () => {
+    if (video.paused || video.ended) video.play().catch(() => {});
+    else video.pause();
+  });
+  video.addEventListener('play', syncVideoToggle);
+  video.addEventListener('pause', syncVideoToggle);
+  video.addEventListener('ended', syncVideoToggle);
   video.addEventListener('error', () => {
-    video.replaceWith(imageWithFallback(story.media.poster || '', story.media.alt, 'story-image'));
-    if (videoToggle) videoToggle.hidden = true;
+    const fallback = imageWithFallback(story.media.poster || '', story.media.alt, 'story-image');
+    videoToggle.remove();
+    video.replaceWith(fallback);
   }, { once: true });
-  media.append(video);
+  media.append(video, videoToggle);
+  video.play().catch(() => { /* Controls remain available if autoplay is blocked. */ });
 } else {
   media.append(imageWithFallback(story.media.src, story.media.alt, 'story-image'));
 }
-media.append(element('span', 'media-label', story.media.label), element('span', 'media-caption', story.media.caption));
-
-let videoToggle;
-let videoPaused = reducedMotion.matches;
-async function syncVideo() {
-  if (!video) return;
-  if (videoPaused || document.hidden) video.pause();
-  else {
-    try { await video.play(); } catch { videoPaused = true; }
-  }
-  videoToggle.textContent = videoPaused ? 'Play preview' : 'Pause preview';
-}
-if (video) {
-  videoToggle = element('button', 'video-toggle', 'Pause preview');
-  videoToggle.type = 'button';
-  videoToggle.addEventListener('click', () => { videoPaused = !videoPaused; syncVideo(); });
-  // A sibling control avoids nesting a button inside the clickable media link.
-  $('#story-link').after(videoToggle);
-  document.addEventListener('visibilitychange', syncVideo);
-  syncVideo();
-}
 reducedMotion.addEventListener('change', () => {
   paused = reducedMotion.matches;
-  videoPaused = reducedMotion.matches;
   syncRotation();
-  syncVideo();
 });

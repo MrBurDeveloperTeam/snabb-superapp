@@ -96,7 +96,14 @@ export default {
     if (/^\/newsletter\/assets\/[A-Za-z0-9_./-]+\.(?:js|css|png|jpg|jpeg|webp|svg|ico|mp4|webm|woff2?)$/.test(url.pathname)) {
       if (!await verify(assetCookie(request), env, 'assets', now)) return denied();
       // Do not forward bearer tokens, cookies, or arbitrary query parameters to storage.
-      const response = await env.ASSETS.fetch(new Request(new URL(url.pathname, url.origin), { method: request.method }));
+      // Preserve byte-range requests because browsers require them for MP4 playback and seeking.
+      const assetHeaders = new Headers();
+      const range = request.headers.get('Range');
+      if (range) assetHeaders.set('Range', range);
+      const response = await env.ASSETS.fetch(new Request(new URL(url.pathname, url.origin), {
+        method: request.method,
+        headers: assetHeaders,
+      }));
       // Pages' SPA fallback must not turn an asset URL into an HTML bypass.
       if ((response.headers.get('Content-Type') || '').includes('text/html')) {
         return secured(new Response('Not found', { status: 404 }));
