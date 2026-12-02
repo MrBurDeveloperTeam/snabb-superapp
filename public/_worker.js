@@ -157,6 +157,44 @@ async function handleTicketingSso(request, env) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Preview deployments only: send the page's Odoo calls to another Odoo (e.g. staging-2).
+// Turned on by the PREVIEW_ODOO_PROXY variable (the Odoo base URL) in the Pages *Preview*
+// environment. It is not set in Production, so production behaves exactly as before.
+// Mirrors the proxy `npm run dev` uses (vite.config.ts): /api/web/* loses its /api prefix,
+// /api/web/reset_password goes to /mrbur/..., other /api/*, /web/* and /odoo/* pass as they are.
+// ---------------------------------------------------------------------------
+function previewOdooPath(pathname) {
+  if (pathname.startsWith('/api/web/reset_password')) return pathname.replace(/^\/api\/web/, '/mrbur');
+  if (pathname.startsWith('/api/web/')) return pathname.replace(/^\/api/, '');
+  if (pathname.startsWith('/api/') || pathname.startsWith('/web/') || pathname.startsWith('/odoo/')) return pathname;
+  return null;
+}
+
+async function proxyToPreviewOdoo(request, base, odooPath) {
+  const incoming = new URL(request.url);
+  const target = new URL(odooPath + incoming.search, base);
+  const headers = new Headers(request.headers);
+  headers.delete('Host');
+  headers.set('Origin', target.origin);
+  headers.delete('Referer');
+  const upstream = await fetch(target, {
+    method: request.method,
+    headers,
+    body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
+    redirect: 'manual',
+  });
+  const out = new Headers(upstream.headers);
+  out.delete('Set-Cookie');
+  // Odoo's session cookie must belong to this preview host, not to Odoo's.
+  const cookies = upstream.headers.getSetCookie ? upstream.headers.getSetCookie() : [];
+  for (const cookie of cookies) {
+    out.append('Set-Cookie', cookie.replace(/;\s*Domain=[^;]*/i, ''));
+  }
+  out.set('Cache-Control', 'no-store');
+  return new Response(upstream.body, { status: upstream.status, headers: out });
+}
+
 async function serveAssets(request, env) {
   if (!env.ASSETS) {
     return fetch(request);
@@ -221,6 +259,11 @@ export default {
     // Keep every newsletter path ahead of authentication/SPA asset fallbacks.
     if (canonicalPath === '/newsletter' || canonicalPath.startsWith('/newsletter/')) {
       return newsletterAccess.fetch(request, env);
+    }
+
+    if (env.PREVIEW_ODOO_PROXY) {
+      const odooPath = previewOdooPath(pathname);
+      if (odooPath) return proxyToPreviewOdoo(request, env.PREVIEW_ODOO_PROXY, odooPath);
     }
 
     if (TICKETING_PATHS.has(pathname)) {
