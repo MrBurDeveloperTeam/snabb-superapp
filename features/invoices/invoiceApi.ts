@@ -17,6 +17,8 @@ export interface Invoice {
 /** What a visitor who is not signed in may see: no amounts, PDF or payment. */
 export interface InvoicePreview {
   can_activate?: boolean;
+  /** false when the invoice's customer has no email address on file. */
+  has_email?: boolean;
   id: number;
   number: string;
   date: string | null;
