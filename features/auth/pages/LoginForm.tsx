@@ -16,6 +16,7 @@ import { SubmitButton } from "@/shared/ui/SubmitButton";
 import { View } from "@/types/View";
 import { AuthFormInputs } from "../types/AuthFormInputs";
 import { useLoginMutation } from "../hooks/useLoginMutation";
+import GoogleSignInButton, { googleAuth, googleSignInEnabled } from "../components/GoogleSignInButton";
 import { AuthFormData } from "@/types/AuthFormData";
 import { MINI_APPS } from "@/constants";
 import { resetPassword } from "@/services/resetPassword";
@@ -151,6 +152,18 @@ const LoginForm: React.FC<Props> = ({
     } catch (err) {
       console.log('Login failed:', err);
       setToastMsg?.("Login failed", { type: "error" });
+    }
+  };
+
+  // ── Sign in with Google ─────────────────────────────────────────────────
+  // Our server checks the Google token and returns a one-time code that goes through the same
+  // login as a typed password (onSubmit), so SSO, redirects and toasts behave identically.
+  const handleGoogleCredential = async (credential: string) => {
+    try {
+      const { login, password } = await googleAuth(credential, { mode: "signin" });
+      await onSubmit({ login, password } as AuthFormInputs);
+    } catch (err: any) {
+      setToastMsg?.(err?.message || "Google sign-in failed", { type: "error" });
     }
   };
 
@@ -341,6 +354,16 @@ const LoginForm: React.FC<Props> = ({
 
                   <SubmitButton isLoginMode={true} isLoading={isLoading} disabled={isLoading} />
                 </form>
+                {googleSignInEnabled && (
+                  <div className="pt-1">
+                    <div className="my-4 flex items-center gap-3 text-xs font-semibold text-slate-400">
+                      <span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" />
+                    </div>
+                    <div className="flex justify-center">
+                      <GoogleSignInButton text="signin_with" width={300} disabled={isLoading} onCredential={handleGoogleCredential} />
+                    </div>
+                  </div>
+                )}
               </Box>
             </motion.div>
 

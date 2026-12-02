@@ -797,6 +797,22 @@ if (url.pathname.startsWith("/auth/verify/email")) {
     });
 }
 
+// "Sign up with Google" on My Invoice: Odoo checks the Google token and answers with the
+// one-time login for the Google-created account. No cookies in or out; the page then signs in
+// through the normal /api/web/session/authenticate route.
+if (url.pathname === '/api/auth/google') {
+  if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'POST', ...corsHeaders } });
+  const upstream = await fetch(`https://${ODOO_DEV_HOST}/api/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: await request.text(),
+  });
+  return new Response(await upstream.text(), {
+    status: upstream.status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...corsHeaders },
+  });
+}
+
 // Private invoice list and PDF documents; preserve binary responses.
 if (url.pathname === '/api/my/invoices' || /^\/api\/my\/invoices\/\d+\/pdf$/.test(url.pathname)) {
   if (request.method !== 'GET') return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET' } });

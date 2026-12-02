@@ -3,24 +3,20 @@ import { X } from 'lucide-react';
 import { loginOdoo } from '@/services/LoginOdoo';
 import { confirmPassword, resetPassword } from '@/services/resetPassword';
 import type { InvoicePreview } from './invoiceApi';
+import GoogleSignInButton, { googleAuth, googleSignInEnabled } from '@/features/auth/components/GoogleSignInButton';
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
-const GIS_SRC = 'https://accounts.google.com/gsi/client';
-type GoogleId = {
-  initialize: (config: { client_id: string; callback: (r: { credential?: string }) => void }) => void;
-  renderButton: (el: HTMLElement, options: Record<string, unknown>) => void;
-};
-const googleId = () => (window as unknown as { google?: { accounts?: { id?: GoogleId } } }).google?.accounts?.id;
 
 type Step = 'choose' | 'activate' | 'login' | 'request' | 'sent';
 const primary = 'rounded-xl bg-tiffany-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-tiffany-800 disabled:opacity-60';
 const secondary = 'rounded-xl px-4 py-2.5 text-sm font-semibold text-tiffany-800 hover:bg-tiffany-50 dark:text-tiffany-300 dark:hover:bg-slate-800';
 const field = 'mt-1 block w-full rounded-xl border border-slate-300 bg-transparent px-3 py-2.5 dark:border-slate-600';
 
-export default function InvoiceAccessDialog({ invoice, token, purpose = 'invoice', onClose, onSignedIn, onConsumed }: {
+export default function InvoiceAccessDialog({ invoice, token, accessToken, purpose = 'invoice', onClose, onSignedIn, onConsumed }: {
   purpose?: 'invoice' | 'track';
   invoice: InvoicePreview | null;
   token: string | null;
+  /** the ?t= token of the invoice e-mail link, proves the visitor holds the link */
+  accessToken?: string | null;
   onClose: () => void;
   onSignedIn: () => Promise<void>;
   onConsumed: () => void;
@@ -34,8 +30,6 @@ export default function InvoiceAccessDialog({ invoice, token, purpose = 'invoice
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false);
-  const googleSlot = useRef<HTMLDivElement>(null);
-  const googleCallback = useRef<(credential: string) => void>(() => {});
 
   useEffect(() => {
     const element = dialog.current!;
@@ -44,46 +38,23 @@ export default function InvoiceAccessDialog({ invoice, token, purpose = 'invoice
   }, []);
   useEffect(() => { heading.current?.focus(); }, [step]);
 
-  // "Sign up with Google": Google Identity Services returns a signed ID token; our server
-  // (POST /api/auth/google) verifies it and signs the customer in. Shown only when
-  // VITE_GOOGLE_CLIENT_ID is set and the invoice has no e-mail address.
-  const showGoogle = Boolean(GOOGLE_CLIENT_ID) && invoice?.has_email === false && step === 'choose';
-  useEffect(() => {
-    if (!showGoogle) return;
-    let cancelled = false;
-    const render = () => {
-      const gid = googleId();
-      if (cancelled || !gid || !googleSlot.current) return;
-      gid.initialize({ client_id: GOOGLE_CLIENT_ID!, callback: r => { if (r.credential) googleCallback.current(r.credential); } });
-      googleSlot.current.replaceChildren();
-      gid.renderButton(googleSlot.current, { type: 'standard', theme: 'outline', size: 'large', text: 'signup_with', shape: 'pill', width: 220 });
-    };
-    if (googleId()) render();
-    else {
-      let script = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SRC}"]`);
-      if (!script) {
-        script = document.createElement('script');
-        script.src = GIS_SRC; script.async = true;
-        document.head.appendChild(script);
-      }
-      script.addEventListener('load', render);
-    }
-    return () => { cancelled = true; };
-  }, [showGoogle]);
-
-  googleCallback.current = async (credential: string) => {
+  // Google: our server checks the token and answers with a one-time code that signs in through
+  // the normal login route. New customers (invoice has no e-mail) are signed up, others signed in.
+  const showGoogle = googleSignInEnabled && step === 'choose';
+  async function googleSignIn(credential: string) {
     if (submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/auth/google', {
-        method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ credential, invoice_id: invoice?.id, token }),
+      const { login: googleLogin, password: code } = await googleAuth(credential, {
+        mode: invoice?.has_email === false ? 'signup' : 'signin',
+        invoiceId: invoice?.id, accessToken,
       });
-      const body = await response.json().catch(() => null);
-      if (!response.ok || !body?.ok) throw new Error(body?.error || 'Google sign-up failed. Try again or use Sign up.');
+      const result = await loginOdoo(googleLogin, code);
+      if (!(result?.data?.result?.uid || result?.result?.uid || result?.sessionInfo?.uid)) {
+        throw new Error('Sign-in failed. Try again.');
+      }
       await onSignedIn();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Check your connection and try again.');
@@ -91,7 +62,7 @@ export default function InvoiceAccessDialog({ invoice, token, purpose = 'invoice
       submitting.current = false;
       setBusy(false);
     }
-  };
+  }
 
   function changeStep(next: Step) {
     setPassword('');
@@ -164,11 +135,12 @@ export default function InvoiceAccessDialog({ invoice, token, purpose = 'invoice
         {noEmail
           ? <>
               <a href="/signup" className={`${primary} inline-block`}>Sign up</a>
-              {showGoogle && <div ref={googleSlot} aria-label="Sign up with Google" className="min-h-10" />}
+              {showGoogle && <GoogleSignInButton text="signup_with" width={220} disabled={busy} onCredential={googleSignIn} />}
             </>
           : canActivate
           ? <button type="button" className={primary} onClick={() => changeStep(token ? 'activate' : 'request')}>Activate</button>
           : <button type="button" className={primary} onClick={() => changeStep('login')}>Sign in</button>}
+        {!noEmail && showGoogle && <GoogleSignInButton text="signin_with" width={220} disabled={busy} onCredential={googleSignIn} />}
       </div>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </> : step === 'sent' ? <>

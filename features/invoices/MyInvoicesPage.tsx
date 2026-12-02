@@ -168,7 +168,7 @@ export default function MyInvoicesPage({ signedIn, onNavigate, verifySession }: 
       </>}
     </section>
     {linkedInvoice && !needsLogin && <a href="/my-invoices" className={`${action} mt-4 text-tiffany-800 dark:text-tiffany-300`}>View all invoices</a>}
-    {dialogPurpose && <InvoiceAccessDialog purpose={dialogPurpose} invoice={preview} token={activationToken} onConsumed={discardActivationToken}
+    {dialogPurpose && <InvoiceAccessDialog purpose={dialogPurpose} invoice={preview} token={activationToken} accessToken={previewToken} onConsumed={discardActivationToken}
       onSignedIn={finishSignIn} onClose={() => setDialogPurpose(null)} />}
   </main>;
 }
