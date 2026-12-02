@@ -85,7 +85,8 @@ export default function InvoiceAccessDialog({ invoice, token, purpose = 'invoice
   }
 
   const canActivate = invoice?.can_activate === true;
-  const title = { choose: purpose === 'track' ? 'Track your parcel' : 'View your invoice', activate: 'Set a new password', login: 'Sign in',
+  const noEmail = invoice?.has_email === false;
+  const title = { choose: noEmail ? (purpose === 'track' ? 'Sign up to track your parcel' : 'Sign up to view your invoice') : purpose === 'track' ? 'Track your parcel' : 'View your invoice', activate: 'Set a new password', login: 'Sign in',
     request: 'Request a new email', sent: 'Check your inbox' }[step];
   return <dialog ref={dialog} aria-labelledby="invoice-access-title"
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
@@ -95,11 +96,15 @@ export default function InvoiceAccessDialog({ invoice, token, purpose = 'invoice
       <button type="button" disabled={busy} onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18} /></button>
     </div>
     {step === 'choose' ? <>
-      <p className="my-4 text-sm">{purpose === 'track'
+      <p className="my-4 text-sm">{noEmail
+        ? (purpose === 'track' ? 'Sign up to track your parcel.' : 'Sign up to see the full invoice.')
+        : purpose === 'track'
         ? (canActivate ? 'Activate your account to track your parcel.' : 'Sign in to track your parcel.')
         : (canActivate ? 'Activate your account to see the full invoice.' : 'Sign in with your purchase account to download this invoice.')}</p>
       <div className="flex flex-wrap gap-2">
-        {canActivate
+        {noEmail
+          ? <a href="/signup" className={`${primary} inline-block`}>Sign up</a>
+          : canActivate
           ? <button type="button" className={primary} onClick={() => changeStep(token ? 'activate' : 'request')}>Activate</button>
           : <button type="button" className={primary} onClick={() => changeStep('login')}>Sign in</button>}
       </div>
