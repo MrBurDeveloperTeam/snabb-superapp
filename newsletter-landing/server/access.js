@@ -2,6 +2,7 @@
 const encoder = new TextEncoder();
 const COOKIE = '__Host-newsletter_assets';
 const MAX_AGE = 30 * 24 * 60 * 60;
+const DEFAULT_DASHBOARD_ORIGIN = 'https://newsletter.snabbb.com';
 const securityHeaders = {
   'Cache-Control': 'private, no-store, max-age=0',
   'Referrer-Policy': 'no-referrer',
@@ -38,10 +39,10 @@ async function verify(token, env, kind, now) {
     if (!await crypto.subtle.verify('HMAC', await key(env.NEWSLETTER_LINK_SECRET), decode(signature), encoder.encode(payload))) return null;
     const claims = JSON.parse(new TextDecoder().decode(decode(payload)));
     if (claims.v !== 1 || claims.kind !== kind || claims.aud !== env.NEWSLETTER_ORIGIN ||
-        claims.campaign !== env.NEWSLETTER_CAMPAIGN ||
-        !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) ||
-        claims.iat > now + 60 || claims.exp <= now || claims.exp <= claims.iat ||
-        claims.exp - claims.iat > MAX_AGE || typeof claims.jti !== 'string' || !claims.jti) return null;
+      claims.campaign !== env.NEWSLETTER_CAMPAIGN ||
+      !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) ||
+      claims.iat > now + 60 || claims.exp <= now || claims.exp <= claims.iat ||
+      claims.exp - claims.iat > MAX_AGE || typeof claims.jti !== 'string' || !claims.jti) return null;
     return claims;
   } catch {
     return null;
@@ -70,7 +71,7 @@ function assetCookie(request) {
 
 function dashboardOrigin(env) {
   try {
-    const origin = new URL(env.NEWSLETTER_DASHBOARD_ORIGIN).origin;
+    const origin = new URL(env.NEWSLETTER_DASHBOARD_ORIGIN || DEFAULT_DASHBOARD_ORIGIN).origin;
     return origin.startsWith('https://') ? origin : '';
   } catch {
     return '';
@@ -94,13 +95,28 @@ async function dashboardResponse(request, env, pathname) {
   }
 }
 
+async function publishedCampaignResponse(request, env) {
+  const response = await dashboardResponse(request, env, '/api/newsletter/campaign');
+  if (!response.ok) return response;
+  try {
+    const store = await response.json();
+    const campaign = store?.published || store;
+    if (!Array.isArray(campaign?.banners) || !campaign?.story?.media) throw new Error('Invalid campaign');
+    return secured(new Response(JSON.stringify(campaign), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    }));
+  } catch {
+    return secured(new Response('Campaign service returned invalid data', { status: 502 }));
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const now = Math.floor(Date.now() / 1000);
     if (typeof env.NEWSLETTER_LINK_SECRET !== 'string' || encoder.encode(env.NEWSLETTER_LINK_SECRET).length < 32 ||
-        !env.NEWSLETTER_CAMPAIGN || !env.NEWSLETTER_ORIGIN || !env.ASSETS ||
-        !env.NEWSLETTER_ORIGIN.startsWith('https://') || url.origin !== env.NEWSLETTER_ORIGIN) return denied(503);
+      !env.NEWSLETTER_CAMPAIGN || !env.NEWSLETTER_ORIGIN || !env.ASSETS ||
+      !env.NEWSLETTER_ORIGIN.startsWith('https://') || url.origin !== env.NEWSLETTER_ORIGIN) return denied(503);
     if (!['GET', 'HEAD'].includes(request.method)) {
       return secured(new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } }));
     }
@@ -121,7 +137,7 @@ export default {
     }
     if (url.pathname === '/newsletter/campaign.json') {
       if (!await verify(assetCookie(request), env, 'assets', now)) return denied();
-      return dashboardResponse(request, env, '/api/public/campaign');
+      return publishedCampaignResponse(request, env);
     }
     const upload = /^\/newsletter\/uploads\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(url.pathname);
     if (upload) {

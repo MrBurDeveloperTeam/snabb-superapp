@@ -11,23 +11,24 @@ function protectedMediaPath(value) {
 }
 
 export function mergePublishedCampaign(fallback, published) {
-  if (!published || !Array.isArray(published.banners) || !published.story?.media) return fallback;
+  const live = published?.published || published;
+  if (!live || !Array.isArray(live.banners) || !live.story?.media) return fallback;
   return {
     ...fallback,
-    ...published,
+    ...live,
     appUrl: fallback.appUrl,
-    banners: published.banners.map((banner) => ({
+    banners: live.banners.map((banner) => ({
       ...banner,
       image: protectedMediaPath(banner.image),
     })),
     story: {
       ...fallback.story,
-      ...published.story,
+      ...live.story,
       media: {
         ...fallback.story.media,
-        ...published.story.media,
-        src: protectedMediaPath(published.story.media.src),
-        poster: protectedMediaPath(published.story.media.poster),
+        ...live.story.media,
+        src: protectedMediaPath(live.story.media.src),
+        poster: protectedMediaPath(live.story.media.poster),
       },
     },
   };

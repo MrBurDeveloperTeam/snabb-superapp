@@ -57,6 +57,21 @@ test('published dashboard content replaces bundled content and protects uploaded
   assert.equal(requested[0].options.cache, 'no-store');
 });
 
+test('dashboard store response uses the published campaign rather than the draft', () => {
+  const store = {
+    draft: { banners: [], story: { media: { type: 'image', src: './assets/draft.png' } } },
+    published: {
+      campaignId: 'published-campaign',
+      banners: [{ id: 'live', image: 'https://cdn.example.test/live.jpg' }],
+      story: { media: { type: 'image', src: 'https://cdn.example.test/story.jpg' } },
+    },
+  };
+  const merged = mergePublishedCampaign(campaign, store);
+  assert.equal(merged.campaignId, 'published-campaign');
+  assert.equal(merged.banners[0].id, 'live');
+  assert.equal(merged.story.media.src, 'https://cdn.example.test/story.jpg');
+});
+
 test('campaign loader keeps the bundled campaign when the dashboard is unavailable', async () => {
   const originalWarn = console.warn;
   console.warn = () => {};
