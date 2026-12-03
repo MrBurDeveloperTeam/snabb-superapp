@@ -20,6 +20,20 @@ export function newsletterBuildPlugin() {
         configFile: path.join(root, 'vite.config.js'),
         build: { outDir: path.join(outDir, 'newsletter'), emptyOutDir: false },
       });
+      // Public copy of the same page at /landing: static files, no email-link gate.
+      await build({
+        root,
+        configFile: path.join(root, 'vite.config.js'),
+        base: '/landing/',
+        plugins: [{
+          name: 'public-landing-base',
+          transformIndexHtml: {
+            order: 'pre',
+            handler: (html) => html.replace('<base href="/newsletter/" />', '<base href="/landing/" />'),
+          },
+        }],
+        build: { outDir: path.join(outDir, 'landing'), emptyOutDir: false },
+      });
       // Bundle the access gate so Pages receives a self-contained module.
       await build({
         configFile: false,
