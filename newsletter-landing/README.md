@@ -24,7 +24,9 @@ The standalone command above checks the newsletter artifact in `newsletter-landi
 
 ## Update a newsletter
 
-Edit `src/content.js`. This is the single campaign-content source; rebuild after editing.
+Published content is loaded at runtime from the newsletter dashboard. Set the Cloudflare Pages variable `NEWSLETTER_DASHBOARD_ORIGIN` to the dashboard service's HTTPS origin (for example, `https://newsletter-admin.example.com`). The protected Worker fetches `/api/public/campaign` from that service and proxies its `/uploads/*` media through the signed newsletter session. Responses are not cached, so **Publish changes** is reflected on the next landing-page load without rebuilding.
+
+`src/content.js` remains the bundled fallback used when the dashboard service is unavailable. Rebuild after changing fallback content.
 
 - `appUrl`: destination for all campaign links; currently `https://app.snabbb.com`.
 - `campaignId`: campaign name; keep it identical to Cloudflare's `NEWSLETTER_CAMPAIGN` and the email placeholder's `campaign` value.

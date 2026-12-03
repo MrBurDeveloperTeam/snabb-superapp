@@ -1,5 +1,8 @@
-import { campaign } from './content.js';
-import { destinationUrl, nextSlide, visibleBanners } from './campaign-utils.js';
+import { campaign as bundledCampaign } from './content.js';
+import { destinationUrl, loadPublishedCampaign, nextSlide, visibleBanners } from './campaign-utils.js';
+
+async function start() {
+  const campaign = await loadPublishedCampaign(bundledCampaign);
 
 const $ = (selector) => document.querySelector(selector);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -161,3 +164,6 @@ reducedMotion.addEventListener('change', () => {
   paused = reducedMotion.matches;
   syncRotation();
 });
+}
+
+void start();

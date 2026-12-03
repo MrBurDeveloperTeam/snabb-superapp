@@ -1,5 +1,53 @@
 const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term'];
 
+const publishedCampaignPath = './campaign.json';
+
+function protectedMediaPath(value) {
+  if (typeof value !== 'string') return '';
+  // Dashboard uploads live outside the landing build. Route them back through
+  // the newsletter access Worker so only a signed newsletter visit can read
+  // them. Bundled ./assets and absolute HTTPS media keep their existing URLs.
+  return value.startsWith('/uploads/') ? `.${value}` : value;
+}
+
+export function mergePublishedCampaign(fallback, published) {
+  if (!published || !Array.isArray(published.banners) || !published.story?.media) return fallback;
+  return {
+    ...fallback,
+    ...published,
+    appUrl: fallback.appUrl,
+    banners: published.banners.map((banner) => ({
+      ...banner,
+      image: protectedMediaPath(banner.image),
+    })),
+    story: {
+      ...fallback.story,
+      ...published.story,
+      media: {
+        ...fallback.story.media,
+        ...published.story.media,
+        src: protectedMediaPath(published.story.media.src),
+        poster: protectedMediaPath(published.story.media.poster),
+      },
+    },
+  };
+}
+
+export async function loadPublishedCampaign(fallback, fetchImpl = fetch) {
+  try {
+    const response = await fetchImpl(publishedCampaignPath, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) throw new Error(`Campaign request failed (${response.status})`);
+    return mergePublishedCampaign(fallback, await response.json());
+  } catch (error) {
+    console.warn('[newsletter] Published campaign unavailable; using bundled fallback.', error);
+    return fallback;
+  }
+}
+
 export function destinationUrl(appUrl, campaignId, placement, search = '') {
   const url = new URL(appUrl);
   if (url.protocol !== 'https:') throw new Error('The app destination must use HTTPS.');
