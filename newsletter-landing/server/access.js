@@ -68,6 +68,32 @@ function assetCookie(request) {
   return matches.length === 1 ? matches[0].slice(COOKIE.length + 1) : '';
 }
 
+function dashboardOrigin(env) {
+  try {
+    const origin = new URL(env.NEWSLETTER_DASHBOARD_ORIGIN).origin;
+    return origin.startsWith('https://') ? origin : '';
+  } catch {
+    return '';
+  }
+}
+
+async function dashboardResponse(request, env, pathname) {
+  const origin = dashboardOrigin(env);
+  if (!origin) return secured(new Response('Campaign service unavailable', { status: 503 }));
+  const headers = new Headers({ Accept: request.headers.get('Accept') || '*/*' });
+  const range = request.headers.get('Range');
+  if (range) headers.set('Range', range);
+  try {
+    const response = await fetch(new Request(new URL(pathname, origin), {
+      method: request.method,
+      headers,
+    }));
+    return secured(response);
+  } catch {
+    return secured(new Response('Campaign service unavailable', { status: 502 }));
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -92,6 +118,15 @@ export default {
       return secured(response, {
         'Set-Cookie': `${COOKIE}=${assetToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${expiry - now}`,
       });
+    }
+    if (url.pathname === '/newsletter/campaign.json') {
+      if (!await verify(assetCookie(request), env, 'assets', now)) return denied();
+      return dashboardResponse(request, env, '/api/public/campaign');
+    }
+    const upload = /^\/newsletter\/uploads\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(url.pathname);
+    if (upload) {
+      if (!await verify(assetCookie(request), env, 'assets', now)) return denied();
+      return dashboardResponse(request, env, `/uploads/${upload[1]}`);
     }
     if (/^\/newsletter\/assets\/[A-Za-z0-9_./-]+\.(?:js|css|png|jpg|jpeg|webp|svg|ico|mp4|webm|woff2?)$/.test(url.pathname)) {
       if (!await verify(assetCookie(request), env, 'assets', now)) return denied();

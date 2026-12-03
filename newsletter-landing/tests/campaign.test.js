@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { destinationUrl, nextSlide, visibleBanners } from '../src/campaign-utils.js';
+import { destinationUrl, loadPublishedCampaign, mergePublishedCampaign, nextSlide, visibleBanners } from '../src/campaign-utils.js';
 import { campaign } from '../src/content.js';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -31,6 +31,40 @@ test('carousel supports zero, one, and at most three banners and wraps', () => {
   assert.equal(nextSlide(2, 3), 0);
   assert.equal(nextSlide(0, 1), 0);
   assert.equal(nextSlide(0, 0), 0);
+});
+
+test('published dashboard content replaces bundled content and protects uploaded media paths', async () => {
+  const published = {
+    campaignId: 'newsletter-discover',
+    rotationMs: 9000,
+    banners: [{ id: 'new', title: 'New banner', cta: 'Open', image: '/uploads/new-banner.png', imageAlt: 'New banner', imageOnly: true, theme: 'blue' }],
+    story: { eyebrow: 'LATEST', title: 'New story', description: 'Updated', cta: 'Read', media: { type: 'video', src: '/uploads/story.mp4', poster: '/uploads/poster.webp', alt: 'Story video' } },
+  };
+  const merged = mergePublishedCampaign(campaign, published);
+  assert.equal(merged.appUrl, campaign.appUrl);
+  assert.equal(merged.rotationMs, 9000);
+  assert.equal(merged.banners[0].image, './uploads/new-banner.png');
+  assert.equal(merged.story.media.src, './uploads/story.mp4');
+  assert.equal(merged.story.media.poster, './uploads/poster.webp');
+
+  const requested = [];
+  const loaded = await loadPublishedCampaign(campaign, async (url, options) => {
+    requested.push({ url, options });
+    return new Response(JSON.stringify(published), { headers: { 'Content-Type': 'application/json' } });
+  });
+  assert.equal(loaded.banners[0].id, 'new');
+  assert.equal(requested[0].url, './campaign.json');
+  assert.equal(requested[0].options.cache, 'no-store');
+});
+
+test('campaign loader keeps the bundled campaign when the dashboard is unavailable', async () => {
+  const originalWarn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(await loadPublishedCampaign(campaign, async () => new Response('', { status: 503 })), campaign);
+  } finally {
+    console.warn = originalWarn;
+  }
 });
 
 test('bundled campaign media exists and slide IDs are unique', () => {

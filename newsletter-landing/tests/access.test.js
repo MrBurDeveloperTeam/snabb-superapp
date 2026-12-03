@@ -20,6 +20,7 @@ function setup(overrides = {}) {
     fetched,
     env: {
       NEWSLETTER_ORIGIN: origin, NEWSLETTER_CAMPAIGN: campaign.campaignId, NEWSLETTER_LINK_SECRET: secret,
+      NEWSLETTER_DASHBOARD_ORIGIN: 'https://dashboard.example.test',
       ASSETS: { fetch: async (request) => {
         fetched.push(request);
         const path = new URL(request.url).pathname;
@@ -89,6 +90,35 @@ test('valid link serves the page, strips credentials upstream, and protects asse
   // Previously visiting an email link never enables a manually typed bare URL.
   assert.equal((await worker.fetch(request('/', { headers: { Cookie: cookie } }), env)).status, 403);
   assert.equal((await worker.fetch(request('/index.html', { headers: { Cookie: cookie } }), env)).status, 403);
+});
+
+test('published campaign and uploaded media require the asset cookie', async () => {
+  const dashboardRequests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (request) => {
+    dashboardRequests.push(request);
+    const path = new URL(request.url).pathname;
+    if (path === '/api/public/campaign') return Response.json({ banners: [], story: { media: { type: 'image', src: './assets/30-day-terms.png' } } });
+    return new Response('uploaded image', { headers: { 'Content-Type': 'image/png' } });
+  };
+  try {
+    const { env } = setup();
+    assert.equal((await worker.fetch(request('/campaign.json'), env)).status, 403);
+    assert.equal((await worker.fetch(request('/uploads/new-banner.png'), env)).status, 403);
+    const cookie = `__Host-newsletter_assets=${token({ kind: 'assets' })}`;
+    const campaignResponse = await worker.fetch(request('/campaign.json?ignored=1', { headers: { Cookie: cookie } }), env);
+    assert.equal(campaignResponse.status, 200);
+    assert.deepEqual(await campaignResponse.json(), { banners: [], story: { media: { type: 'image', src: './assets/30-day-terms.png' } } });
+    const imageResponse = await worker.fetch(request('/uploads/new-banner.png?ignored=1', { headers: { Cookie: cookie, Range: 'bytes=0-10' } }), env);
+    assert.equal(imageResponse.status, 200);
+    assert.equal(await imageResponse.text(), 'uploaded image');
+    assert.equal(dashboardRequests[0].url, 'https://dashboard.example.test/api/public/campaign');
+    assert.equal(dashboardRequests[0].headers.get('Cookie'), null);
+    assert.equal(dashboardRequests[1].url, 'https://dashboard.example.test/uploads/new-banner.png');
+    assert.equal(dashboardRequests[1].headers.get('Range'), 'bytes=0-10');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('email token cannot impersonate an asset cookie; expired asset cookies fail', async () => {
