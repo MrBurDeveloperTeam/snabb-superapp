@@ -24,7 +24,7 @@ The standalone command above checks the newsletter artifact in `newsletter-landi
 
 ## Update a newsletter
 
-On every page load, the landing-page frontend requests `/api/public/campaign` with caching disabled and displays its active published template. The hosting layer must already expose or proxy that endpoint and `/uploads/*` on the landing-page origin. **Publish changes** is reflected on the next landing-page load; **Save draft** remains visible only in the dashboard. No Worker routing changes are required by this frontend integration.
+On every page load, the landing-page frontend sends a `GET` request to `/api/newsletter/campaign` with caching disabled and displays its active published template. The hosting layer must already expose or proxy that endpoint and `/uploads/*` on the landing-page origin. **Publish changes** is reflected on the next landing-page load; **Save draft** remains visible only in the dashboard. No Worker routing changes are required by this frontend integration.
 
 `src/content.js` remains the bundled fallback used when the dashboard service is unavailable. Rebuild after changing fallback content.
 

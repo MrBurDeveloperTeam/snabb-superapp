@@ -37,7 +37,8 @@ test('published template campaign selects the active template and protects uploa
     return Response.json(published);
   });
   assert.equal(activeTemplate(loaded).id, 'template-2');
-  assert.equal(requested[0].url, '/api/public/campaign');
+  assert.equal(requested[0].url, '/api/newsletter/campaign');
+  assert.equal(requested[0].options.method, 'GET');
   assert.equal(requested[0].options.cache, 'no-store');
 });
 

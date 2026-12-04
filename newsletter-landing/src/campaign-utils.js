@@ -1,7 +1,7 @@
 const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term'];
 
 // The hosting layer must expose the dashboard's public endpoint on this origin.
-const publishedCampaignPath = '/api/public/campaign';
+const publishedCampaignPath = '/api/newsletter/campaign';
 
 function protectedMediaPath(value) {
   if (typeof value !== 'string') return '';
@@ -51,6 +51,7 @@ export function mergePublishedCampaign(fallback, published) {
 export async function loadPublishedCampaign(fallback, fetchImpl = fetch) {
   try {
     const response = await fetchImpl(publishedCampaignPath, {
+      method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { Accept: 'application/json' },
