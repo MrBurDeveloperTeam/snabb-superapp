@@ -7,66 +7,58 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="theme-color" content="#0a7a78" />
-    <meta name="description" content="Take a closer look at the bur kits and product stories from your Snabbb newsletter. Explore more in the Snabbb app." />
-    <title>A closer look | Snabbb</title>
+    <meta name="description" content="Discover free management tools for your dental clinic from Snabbb." />
+    <title>Free management tools | Snabbb</title>
     <link rel="icon" href="./assets/favicon.png" />
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#newsletter">Skip to newsletter content</a>
+    <a class="skip-link" href="#campaign">Skip to campaign content</a>
+
     <header class="site-header">
-      <div class="header-inner shell">
-        <a class="brand app-link" data-placement="header-logo" href="https://app.snabbb.com" aria-label="Open Snabbb app">
-          <img src="./assets/snabbb-logo.png" alt="Snabbb" width="148" height="50" />
-        </a>
-        <a class="header-link app-link" data-placement="header" href="https://app.snabbb.com">Open Snabbb <span aria-hidden="true">↗</span></a>
-      </div>
+      <a class="brand app-link" data-placement="header-logo" href="https://app.snabbb.com" aria-label="Open Snabbb app">
+        <img src="./assets/snabbb-logo.png" alt="Snabbb" width="148" height="50" />
+      </a>
     </header>
 
-    <main id="newsletter" class="shell">
-      <h1 class="sr-only">Snabbb newsletter highlights</h1>
+    <main id="campaign" class="page-shell">
+      <p class="campaign-label">SNABBB FOR DENTAL CLINICS</p>
+      <h1 id="large-header"></h1>
 
-      <div class="content-grid">
-        <section class="column" aria-labelledby="featured-heading">
-          <div class="section-label"><h2 id="featured-heading">In the spotlight</h2><span>CURATED FOR YOUR CLINIC</span></div>
-          <div id="carousel" class="carousel" role="region" aria-roledescription="carousel" aria-label="Featured highlights">
-            <div id="slides" class="slides"></div>
-            <button id="banner-previous" class="banner-arrow banner-arrow-previous" type="button" aria-label="Previous banner" title="Previous banner" aria-controls="slides"><span aria-hidden="true"></span></button>
-            <button id="banner-next" class="banner-arrow banner-arrow-next" type="button" aria-label="Next banner" title="Next banner" aria-controls="slides"><span aria-hidden="true"></span></button>
-            <p id="slide-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-          </div>
-        </section>
+      <section id="template" class="template-grid" aria-labelledby="template-heading">
+        <div class="video-panel">
+          <video id="template-video" controls playsinline preload="metadata" controlslist="nodownload"></video>
+          <p id="video-fallback" class="video-fallback" hidden>The campaign video is temporarily unavailable.</p>
+        </div>
 
-        <section class="column" aria-labelledby="story-heading">
-          <div class="section-label"><h2 id="story-heading">From your newsletter</h2><span>THE FULLER PICTURE</span></div>
-          <article class="story-card">
-            <div id="story-media" class="story-media"></div>
-            <div class="story-body">
-              <p id="story-eyebrow" class="eyebrow"></p>
-              <h3 id="story-title"></h3>
-              <p id="story-description"></p>
-              <div class="story-bottom"><a id="story-link" class="text-cta app-link" data-placement="newsletter-detail" href="https://app.snabbb.com"></a><span class="tap-hint"><span class="tap-dot" aria-hidden="true"></span>Opens Snabbb</span></div>
+        <div class="content-panel">
+          <h2 id="template-heading"></h2>
+          <p id="template-paragraph" class="template-paragraph"></p>
+
+          <form id="signup-form" class="signup-card" aria-labelledby="signup-heading">
+            <h3 id="signup-heading"></h3>
+            <div class="field-grid">
+              <label for="signup-name">Name</label>
+              <input id="signup-name" name="name" autocomplete="name" disabled />
+
+              <label for="signup-email">Email address</label>
+              <input id="signup-email" name="email" type="email" autocomplete="email" disabled />
+
+              <label for="signup-password">Password</label>
+              <input id="signup-password" name="password" type="password" autocomplete="new-password" disabled />
             </div>
-          </article>
-        </section>
-      </div>
+            <button id="signup-button" type="submit" disabled></button>
+            <p class="form-note">Secure account registration is coming soon.</p>
+          </form>
+        </div>
+      </section>
 
-      <noscript><p class="noscript-message">Enable JavaScript to view this newsletter’s highlights. You can still <a href="https://app.snabbb.com">explore Snabbb</a>.</p></noscript>
+      <noscript><p class="noscript-message">Enable JavaScript to load the published campaign.</p></noscript>
     </main>
 
     <footer class="site-footer">
-      <div class="footer-inner shell">
-        <div class="footer-primary">
-          <a class="footer-brand app-link" data-placement="footer-logo" href="https://app.snabbb.com" aria-label="Open Snabbb app">
-            <img src="./assets/snabbb-logo.png" alt="Snabbb" width="138" height="46" />
-          </a>
-          <a class="footer-link app-link" data-placement="footer" href="https://app.snabbb.com">Open app.snabbb.com <span aria-hidden="true">↗</span></a>
-        </div>
-        <div class="footer-meta">
-          <span>Made for your next discovery.</span>
-          <span>© <span id="year">2026</span> Snabbb</span>
-        </div>
-      </div>
+      <p id="footer-copy"></p>
+      <a class="app-link" data-placement="footer" href="https://app.snabbb.com">Open Snabbb <span aria-hidden="true">↗</span></a>
     </footer>
     <script type="module" src="./src/main.js"></script>
   </body>

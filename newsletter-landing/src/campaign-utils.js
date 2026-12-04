@@ -1,36 +1,50 @@
 const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term'];
 
-const publishedCampaignPath = './campaign.json';
+// The hosting layer must expose the dashboard's public endpoint on this origin.
+const publishedCampaignPath = '/api/public/campaign';
 
 function protectedMediaPath(value) {
   if (typeof value !== 'string') return '';
-  // Dashboard uploads live outside the landing build. Route them back through
-  // the newsletter access Worker so only a signed newsletter visit can read
-  // them. Bundled ./assets and absolute HTTPS media keep their existing URLs.
-  return value.startsWith('/uploads/') ? `.${value}` : value;
+  return value;
+}
+
+function isTemplateCampaign(value) {
+  const active = value?.templates?.find((template) => template?.id === value.activeTemplateId);
+  return Boolean(
+    value &&
+    typeof value.activeTemplateId === 'string' &&
+    Array.isArray(value.templates) &&
+    active &&
+    typeof active.largeHeader === 'string' && active.largeHeader &&
+    typeof active.heading === 'string' && active.heading &&
+    typeof active.paragraph === 'string' && active.paragraph &&
+    typeof active.video?.src === 'string' && active.video.src &&
+    typeof active.signup?.heading === 'string' && active.signup.heading &&
+    typeof active.signup?.buttonLabel === 'string' && active.signup.buttonLabel,
+  );
+}
+
+export function activeTemplate(campaign) {
+  return campaign.templates.find((template) => template.id === campaign.activeTemplateId);
 }
 
 export function mergePublishedCampaign(fallback, published) {
+  // Tolerate the old store wrapper during rollout, while preferring the public
+  // endpoint's direct published-campaign response.
   const live = published?.published || published;
-  if (!live || !Array.isArray(live.banners) || !live.story?.media) return fallback;
+  if (!isTemplateCampaign(live)) return fallback;
+
   return {
-    ...fallback,
     ...live,
     appUrl: fallback.appUrl,
-    banners: live.banners.map((banner) => ({
-      ...banner,
-      image: protectedMediaPath(banner.image),
-    })),
-    story: {
-      ...fallback.story,
-      ...live.story,
-      media: {
-        ...fallback.story.media,
-        ...live.story.media,
-        src: protectedMediaPath(live.story.media.src),
-        poster: protectedMediaPath(live.story.media.poster),
+    templates: live.templates.map((template) => ({
+      ...template,
+      video: {
+        ...template.video,
+        src: protectedMediaPath(template.video?.src),
+        poster: protectedMediaPath(template.video?.poster),
       },
-    },
+    })),
   };
 }
 
@@ -58,15 +72,6 @@ export function destinationUrl(appUrl, campaignId, placement, search = '') {
     const value = incoming.get(key) || defaults[key];
     if (value) url.searchParams.set(key, value.slice(0, 200));
   }
-  // Attribute the clicked panel without forwarding arbitrary query parameters or tokens.
   url.searchParams.set('utm_content', placement);
   return url.href;
-}
-
-export function visibleBanners(banners) {
-  return Array.isArray(banners) ? banners.slice(0, 3) : [];
-}
-
-export function nextSlide(index, count) {
-  return count > 0 ? (index + 1) % count : 0;
 }

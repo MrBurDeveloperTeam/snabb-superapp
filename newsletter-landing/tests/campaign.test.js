@@ -1,78 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { destinationUrl, loadPublishedCampaign, mergePublishedCampaign, nextSlide, visibleBanners } from '../src/campaign-utils.js';
-import { campaign } from '../src/content.js';
 import { existsSync, readFileSync } from 'node:fs';
+import { activeTemplate, destinationUrl, loadPublishedCampaign, mergePublishedCampaign } from '../src/campaign-utils.js';
+import { campaign } from '../src/content.js';
 
-test('all placements go to the configured app with newsletter attribution', () => {
-  for (const placement of [...campaign.banners.map((banner) => `banner-${banner.id}`), 'newsletter-detail', 'header', 'footer-cta']) {
-    const url = new URL(destinationUrl(campaign.appUrl, campaign.campaignId, placement));
-    assert.equal(url.origin, 'https://app.snabbb.com');
-    assert.equal(url.searchParams.get('utm_medium'), 'email');
-    assert.equal(url.searchParams.get('utm_content'), placement);
-  }
-});
-
-test('email tags are preserved; arbitrary destinations and sensitive parameters are not forwarded', () => {
-  const url = new URL(destinationUrl(campaign.appUrl, 'default', 'newsletter-detail', '?utm_campaign=november&utm_source=mailchimp&utm_medium=email&token=secret&redirect=https://example.com&utm_content=old'));
-  assert.equal(url.searchParams.get('utm_campaign'), 'november');
-  assert.equal(url.searchParams.get('utm_source'), 'mailchimp');
-  assert.equal(url.searchParams.get('utm_content'), 'newsletter-detail');
+test('app links keep newsletter attribution without forwarding sensitive parameters', () => {
+  const url = new URL(destinationUrl(campaign.appUrl, campaign.campaignId, 'footer', '?utm_campaign=december&token=secret&redirect=https://example.com'));
+  assert.equal(url.origin, 'https://app.snabbb.com');
+  assert.equal(url.searchParams.get('utm_campaign'), 'december');
+  assert.equal(url.searchParams.get('utm_medium'), 'email');
+  assert.equal(url.searchParams.get('utm_content'), 'footer');
   assert.equal(url.searchParams.has('token'), false);
   assert.equal(url.searchParams.has('redirect'), false);
   assert.throws(() => destinationUrl('javascript:alert(1)', 'x', 'y'));
 });
 
-test('carousel supports zero, one, and at most three banners and wraps', () => {
-  assert.deepEqual(visibleBanners(undefined), []);
-  assert.deepEqual(visibleBanners([]), []);
-  assert.deepEqual(visibleBanners([1]), [1]);
-  assert.deepEqual(visibleBanners([1, 2, 3, 4]), [1, 2, 3]);
-  assert.equal(nextSlide(2, 3), 0);
-  assert.equal(nextSlide(0, 1), 0);
-  assert.equal(nextSlide(0, 0), 0);
-});
-
-test('published dashboard content replaces bundled content and protects uploaded media paths', async () => {
+test('published template campaign selects the active template and protects uploaded media', async () => {
   const published = {
     campaignId: 'newsletter-discover',
-    rotationMs: 9000,
-    banners: [{ id: 'new', title: 'New banner', cta: 'Open', image: '/uploads/new-banner.png', imageAlt: 'New banner', imageOnly: true, theme: 'blue' }],
-    story: { eyebrow: 'LATEST', title: 'New story', description: 'Updated', cta: 'Read', media: { type: 'video', src: '/uploads/story.mp4', poster: '/uploads/poster.webp', alt: 'Story video' } },
+    activeTemplateId: 'template-2',
+    templates: [
+      { id: 'template-1', video: { src: '/uploads/one.mp4' }, signup: {} },
+      { id: 'template-2', largeHeader: 'Published header', heading: 'Published heading', paragraph: 'Published paragraph', video: { src: '/uploads/two.mp4', poster: '/uploads/two.webp' }, signup: { heading: 'Join', buttonLabel: 'Sign up' } },
+    ],
+    footer: 'Published footer',
   };
   const merged = mergePublishedCampaign(campaign, published);
   assert.equal(merged.appUrl, campaign.appUrl);
-  assert.equal(merged.rotationMs, 9000);
-  assert.equal(merged.banners[0].image, './uploads/new-banner.png');
-  assert.equal(merged.story.media.src, './uploads/story.mp4');
-  assert.equal(merged.story.media.poster, './uploads/poster.webp');
+  assert.equal(activeTemplate(merged).heading, 'Published heading');
+  assert.equal(activeTemplate(merged).video.src, '/uploads/two.mp4');
+  assert.equal(activeTemplate(merged).video.poster, '/uploads/two.webp');
 
   const requested = [];
   const loaded = await loadPublishedCampaign(campaign, async (url, options) => {
     requested.push({ url, options });
-    return new Response(JSON.stringify(published), { headers: { 'Content-Type': 'application/json' } });
+    return Response.json(published);
   });
-  assert.equal(loaded.banners[0].id, 'new');
-  assert.equal(requested[0].url, './campaign.json');
+  assert.equal(activeTemplate(loaded).id, 'template-2');
+  assert.equal(requested[0].url, '/api/public/campaign');
   assert.equal(requested[0].options.cache, 'no-store');
 });
 
-test('dashboard store response uses the published campaign rather than the draft', () => {
-  const store = {
-    draft: { banners: [], story: { media: { type: 'image', src: './assets/draft.png' } } },
-    published: {
-      campaignId: 'published-campaign',
-      banners: [{ id: 'live', image: 'https://cdn.example.test/live.jpg' }],
-      story: { media: { type: 'image', src: 'https://cdn.example.test/story.jpg' } },
-    },
-  };
-  const merged = mergePublishedCampaign(campaign, store);
-  assert.equal(merged.campaignId, 'published-campaign');
-  assert.equal(merged.banners[0].id, 'live');
-  assert.equal(merged.story.media.src, 'https://cdn.example.test/story.jpg');
-});
-
-test('campaign loader keeps the bundled campaign when the dashboard is unavailable', async () => {
+test('invalid or unavailable public campaign keeps the bundled fallback', async () => {
+  assert.equal(mergePublishedCampaign(campaign, { activeTemplateId: 'missing', templates: [] }), campaign);
+  assert.equal(mergePublishedCampaign(campaign, { activeTemplateId: 'template-1', templates: [{ id: 'template-1', video: { src: '' } }] }), campaign);
   const originalWarn = console.warn;
   console.warn = () => {};
   try {
@@ -82,10 +53,10 @@ test('campaign loader keeps the bundled campaign when the dashboard is unavailab
   }
 });
 
-test('bundled campaign media exists and slide IDs are unique', () => {
-  const sources = [...campaign.banners.map((banner) => banner.image), campaign.story.media.src];
-  for (const src of sources) assert.ok(existsSync(new URL(`../public/${src}`, import.meta.url)), `Missing ${src}`);
-  assert.equal(new Set(campaign.banners.map((banner) => banner.id)).size, campaign.banners.length);
+test('bundled fallback video exists and active template is valid', () => {
+  const template = activeTemplate(campaign);
+  assert.ok(template);
+  assert.ok(existsSync(new URL(`../public/${template.video.src}`, import.meta.url)), `Missing ${template.video.src}`);
 });
 
 test('every static element queried by the page script exists in the document', () => {

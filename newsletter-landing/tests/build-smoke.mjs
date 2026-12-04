@@ -35,12 +35,14 @@ assert.equal((await worker.fetch(new Request(origin + '/newsletter'), env)).stat
 const page = await worker.fetch(new Request(origin + '/newsletter?token=' + token), env);
 assert.equal(page.status, 200);
 const html = await page.text();
-assert.match(html, /id="newsletter"/);
+assert.match(html, /id="campaign"/);
 const cookie = page.headers.get('Set-Cookie').split(';')[0];
 assert.match(html, /<base href="\/newsletter\/"/);
 const paths = new Set([...html.matchAll(/(?:src|href)="((?:\.\/assets\/|\/newsletter\/assets\/)[^"?#]+)"/g)].map((match) => match[1]));
-for (const media of [...campaign.banners.map((banner) => banner.image), campaign.story.media.src]) paths.add(media);
-assert.ok(paths.size >= 5);
+const template = campaign.templates.find((item) => item.id === campaign.activeTemplateId);
+paths.add(template.video.src);
+if (template.video.poster) paths.add(template.video.poster);
+assert.ok(paths.size >= 4);
 for (const path of paths) {
   const url = new URL(path, origin + '/newsletter/');
   assert.equal((await worker.fetch(new Request(url), env)).status, 403, `Public asset: ${path}`);
@@ -51,6 +53,6 @@ assert.equal((await worker.fetch(new Request(origin + '/newsletter', { headers: 
 if (integrated) {
   const app = await worker.fetch(new Request(origin), env);
   assert.equal(app.status, 200);
-  assert.doesNotMatch(await app.text(), /id="newsletter"/);
+  assert.doesNotMatch(await app.text(), /id="campaign"/);
 }
 console.log(`Protected build verified: page and ${paths.size} assets; plain URL stays blocked.`);

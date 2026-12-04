@@ -30,11 +30,13 @@ for (const path of ['/newsletter', '/newsletter/', '/newsletter/index.html', '/%
 }
 const page = await get('/newsletter?token=' + token);
 assert.equal(page.status, 200);
-assert.match(page.body, /id="newsletter"/);
+assert.match(page.body, /id="campaign"/);
 assert.equal(page.headers['referrer-policy'], 'no-referrer');
 const cookie = page.headers['set-cookie'][0].split(';')[0];
 const paths = new Set([...page.body.matchAll(/(?:src|href)="((?:\.\/assets\/|\/newsletter\/assets\/)[^"?#]+)"/g)].map((match) => new URL(match[1], origin + '/newsletter/').pathname));
-for (const media of [...campaign.banners.map((banner) => banner.image), campaign.story.media.src]) paths.add(new URL(media, origin + '/newsletter/').pathname);
+const template = campaign.templates.find((item) => item.id === campaign.activeTemplateId);
+paths.add(new URL(template.video.src, origin + '/newsletter/').pathname);
+if (template.video.poster) paths.add(new URL(template.video.poster, origin + '/newsletter/').pathname);
 for (const path of paths) {
   assert.equal((await get(path)).status, 403, `Unprotected asset ${path}`);
   assert.equal((await get(path, cookie)).status, 200, `Authorized asset ${path}`);
@@ -44,6 +46,6 @@ assert.equal((await get('/newsletter?token=' + token + 'x')).status, 403);
 for (const path of ['/', '/shop']) {
   const app = await get(path);
   assert.equal(app.status, 200, path);
-  assert.doesNotMatch(app.body, /id="newsletter"/);
+  assert.doesNotMatch(app.body, /id="campaign"/);
 }
 console.log(`PASS: real Pages runtime serves signed /newsletter and ${paths.size} protected assets; bare/encoded/forged URLs blocked; app routes still work.`);
