@@ -9,6 +9,8 @@ export const campaign = {
       name: 'Template 1',
       layout: 'video-left',
       largeHeader: 'FREE Management Tools for Dental Clinics',
+      largeHeaderColor: '#0F3D3B',
+      largeHeaderHighlights: [],
       heading: 'Claim your free tools by watching the video',
       paragraph: 'Watch the video, then create your account to get started.',
       video: {

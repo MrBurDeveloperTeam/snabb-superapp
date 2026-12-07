@@ -1,6 +1,6 @@
 const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term'];
 
-// The hosting layer must expose the dashboard's public endpoint on this origin.
+// The deployed Cloudflare API Worker exposes the published-only campaign here.
 const publishedCampaignPath = '/api/newsletter/campaign';
 
 function protectedMediaPath(value) {
@@ -31,7 +31,7 @@ export function activeTemplate(campaign) {
 export function mergePublishedCampaign(fallback, published) {
   // Tolerate the old store wrapper during rollout, while preferring the public
   // endpoint's direct published-campaign response.
-  const live = published?.published || published;
+  const live = published?.published || published?.published_campaign || published?.publishedCampaign || published;
   if (!isTemplateCampaign(live)) return fallback;
 
   return {

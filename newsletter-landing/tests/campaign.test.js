@@ -21,13 +21,15 @@ test('published template campaign selects the active template and protects uploa
     activeTemplateId: 'template-2',
     templates: [
       { id: 'template-1', video: { src: '/uploads/one.mp4' }, signup: {} },
-      { id: 'template-2', largeHeader: 'Published header', heading: 'Published heading', paragraph: 'Published paragraph', video: { src: '/uploads/two.mp4', poster: '/uploads/two.webp' }, signup: { heading: 'Join', buttonLabel: 'Sign up' } },
+      { id: 'template-2', largeHeader: 'Published header', largeHeaderColor: '#1D4ED8', largeHeaderHighlights: [{ start: 0, end: 9, color: '#A3295B' }], heading: 'Published heading', paragraph: 'Published paragraph', video: { src: '/uploads/two.mp4', poster: '/uploads/two.webp' }, signup: { heading: 'Join', buttonLabel: 'Sign up' } },
     ],
     footer: 'Published footer',
   };
   const merged = mergePublishedCampaign(campaign, published);
   assert.equal(merged.appUrl, campaign.appUrl);
   assert.equal(activeTemplate(merged).heading, 'Published heading');
+  assert.equal(activeTemplate(merged).largeHeaderColor, '#1D4ED8');
+  assert.deepEqual(activeTemplate(merged).largeHeaderHighlights, [{ start: 0, end: 9, color: '#A3295B' }]);
   assert.equal(activeTemplate(merged).video.src, '/uploads/two.mp4');
   assert.equal(activeTemplate(merged).video.poster, '/uploads/two.webp');
 
@@ -37,6 +39,8 @@ test('published template campaign selects the active template and protects uploa
     return Response.json(published);
   });
   assert.equal(activeTemplate(loaded).id, 'template-2');
+  assert.equal(activeTemplate(loaded).video.src, '/uploads/two.mp4');
+  assert.equal(activeTemplate(loaded).video.poster, '/uploads/two.webp');
   assert.equal(requested[0].url, '/api/newsletter/campaign');
   assert.equal(requested[0].options.method, 'GET');
   assert.equal(requested[0].options.cache, 'no-store');
@@ -52,6 +56,18 @@ test('invalid or unavailable public campaign keeps the bundled fallback', async 
   } finally {
     console.warn = originalWarn;
   }
+});
+
+test('published campaign accepts the Cloudflare worker store wrappers', () => {
+  const published = {
+    campaignId: 'newsletter-discover', activeTemplateId: 'template-1', footer: 'Live footer',
+    templates: [{
+      id: 'template-1', largeHeader: 'Live header', heading: 'Live heading', paragraph: 'Live paragraph',
+      video: { src: '/uploads/live.mp4' }, signup: { heading: 'Join', buttonLabel: 'Sign up' },
+    }],
+  };
+  assert.equal(activeTemplate(mergePublishedCampaign(campaign, { published_campaign: published })).heading, 'Live heading');
+  assert.equal(activeTemplate(mergePublishedCampaign(campaign, { publishedCampaign: published })).heading, 'Live heading');
 });
 
 test('bundled fallback video exists and active template is valid', () => {
