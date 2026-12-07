@@ -42,10 +42,40 @@
               <input id="signup-name" name="name" autocomplete="name" disabled />
 
               <label for="signup-email">Email address</label>
-              <input id="signup-email" name="email" type="email" autocomplete="email" disabled />
+              <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" disabled />
+
+              <label for="signup-phone">Phone number</label>
+              <span class="phone-field">
+                <select id="signup-country-code" name="countryCode" aria-label="Country code" disabled>
+                  <option value="+60">MY +60</option>
+                  <option value="+65">SG +65</option>
+                  <option value="+62">ID +62</option>
+                  <option value="+66">TH +66</option>
+                  <option value="+63">PH +63</option>
+                  <option value="+673">BN +673</option>
+                  <option value="+84">VN +84</option>
+                  <option value="+855">KH +855</option>
+                  <option value="+95">MM +95</option>
+                  <option value="+856">LA +856</option>
+                  <option value="+86">CN +86</option>
+                  <option value="+852">HK +852</option>
+                  <option value="+886">TW +886</option>
+                  <option value="+91">IN +91</option>
+                  <option value="+81">JP +81</option>
+                  <option value="+82">KR +82</option>
+                  <option value="+61">AU +61</option>
+                  <option value="+64">NZ +64</option>
+                  <option value="+44">GB +44</option>
+                  <option value="+1">US/CA +1</option>
+                </select>
+                <input id="signup-phone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="12 345 6789" disabled />
+              </span>
 
               <label for="signup-password">Password</label>
-              <input id="signup-password" name="password" type="password" autocomplete="new-password" disabled />
+              <input id="signup-password" name="password" type="password" autocomplete="new-password" placeholder="Create a password" disabled />
+
+              <label for="signup-confirm-password">Confirm password</label>
+              <input id="signup-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Confirm your password" disabled />
             </div>
             <button id="signup-button" type="submit" disabled></button>
             <p class="form-note">Secure account registration is coming soon.</p>

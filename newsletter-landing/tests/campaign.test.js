@@ -81,4 +81,7 @@ test('every static element queried by the page script exists in the document', (
   const document = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const ids = [...script.matchAll(/\$\('#([^']+)'\)/g)].map((match) => match[1]);
   for (const id of new Set(ids)) assert.match(document, new RegExp(`id=["']${id}["']`), `Missing #${id}`);
+  for (const id of ['signup-country-code', 'signup-phone', 'signup-confirm-password']) {
+    assert.match(document, new RegExp(`id=["']${id}["']`), `Missing dashboard preview field #${id}`);
+  }
 });
