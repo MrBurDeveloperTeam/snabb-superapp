@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { activeTemplate, destinationUrl, loadPublishedCampaign, mergePublishedCampaign } from '../src/campaign-utils.js';
 import { campaign } from '../src/content.js';
+import { inlineRichText, paragraphLines } from '../src/rich-text.js';
+
+test('paragraph rich text preserves safe bold runs and separate paragraphs', () => {
+  const value = 'This is **important**.\r\nStart a new paragraph <safely>.';
+  assert.deepEqual(paragraphLines(value), ['This is **important**.', 'Start a new paragraph <safely>.']);
+  assert.deepEqual(inlineRichText(paragraphLines(value)[0]), [
+    { text: 'This is ', bold: false },
+    { text: 'important', bold: true },
+    { text: '.', bold: false },
+  ]);
+  assert.deepEqual(inlineRichText(paragraphLines(value)[1]), [
+    { text: 'Start a new paragraph <safely>.', bold: false },
+  ]);
+});
 
 test('app links keep newsletter attribution without forwarding sensitive parameters', () => {
   const url = new URL(destinationUrl(campaign.appUrl, campaign.campaignId, 'footer', '?utm_campaign=december&token=secret&redirect=https://example.com'));

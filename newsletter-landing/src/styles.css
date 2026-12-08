@@ -38,6 +38,8 @@ h1 { max-width: 920px; margin: 0 auto clamp(34px, 5vw, 56px); font-size: clamp(2
 .content-panel { display: flex; flex-direction: column; justify-content: center; padding: clamp(34px, 5vw, 64px); }
 .content-panel h2 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.65rem); line-height: 1.15; letter-spacing: -.04em; text-wrap: balance; }
 .template-paragraph { margin: 18px 0 30px; color: var(--muted); font-size: 1.04rem; line-height: 1.75; }
+.template-paragraph p { margin: 0 0 .85em; }
+.template-paragraph p:last-child { margin-bottom: 0; }
 
 .signup-card { padding: 25px; border: 1px solid #cfe3dc; border-radius: 17px; background: var(--mint); }
 .signup-card h3 { margin: 0 0 19px; font-size: 1.16rem; }

@@ -1,5 +1,6 @@
 import { campaign as bundledCampaign } from './content.js';
 import { activeTemplate, destinationUrl, loadPublishedCampaign } from './campaign-utils.js';
+import { renderParagraphRichText } from './rich-text.js';
 
 const $ = (selector) => document.querySelector(selector);
 const validColor = (value) => /^#[0-9A-F]{6}$/i.test(value || '');
@@ -45,7 +46,7 @@ async function start() {
 
   renderLargeHeader($('#large-header'), template);
   $('#template-heading').textContent = template.heading;
-  $('#template-paragraph').textContent = template.paragraph;
+  renderParagraphRichText($('#template-paragraph'), template.paragraph);
   $('#signup-heading').textContent = template.signup.heading;
   $('#signup-button').textContent = template.signup.buttonLabel;
   $('#footer-copy').textContent = campaign.footer;
