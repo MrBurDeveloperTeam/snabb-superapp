@@ -98,5 +98,5 @@ test('every static element queried by the page script exists in the document', (
   for (const id of ['signup-country-code', 'signup-phone', 'signup-confirm-password']) {
     assert.match(document, new RegExp(`id=["']${id}["']`), `Missing dashboard preview field #${id}`);
   }
-  assert.match(document, /<video[^>]*id="template-video"[^>]*\bautoplay\b[^>]*\bmuted\b[^>]*\bplaysinline\b/);
+  assert.match(document, /<video[^>]*id="template-video"[^>]*\bautoplay\b[^>]*\bmuted\b[^>]*\bloop\b[^>]*\bplaysinline\b/);
 });
