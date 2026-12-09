@@ -1,6 +1,7 @@
 import newsletterAccess from '../newsletter-landing/server/access.js';
 
 const DEFAULT_ODOO_BASE = 'https://mrbur.odoo.com';
+const DEFAULT_NEWSLETTER_DASHBOARD_ORIGIN = 'https://newsletter.snabbb.com';
 const TICKETING_PATHS = new Set([
   '/api/ticketing/sso',
   '/ticketing/sso',
@@ -205,6 +206,51 @@ async function serveChunkedGameWasm(request, env, pathname) {
   });
 }
 
+function newsletterDashboardOrigin(env) {
+  try {
+    const origin = new URL(
+      env.NEWSLETTER_DASHBOARD_ORIGIN || DEFAULT_NEWSLETTER_DASHBOARD_ORIGIN,
+    ).origin;
+    return origin.startsWith('https://') ? origin : '';
+  } catch {
+    return '';
+  }
+}
+
+async function resolvePathRedirect(request, env, canonicalPath) {
+  if (!['GET', 'HEAD'].includes(request.method)) return null;
+
+  const path = canonicalPath.replace(/\/$/, '');
+  if (!/^\/[a-z0-9-]{1,40}$/i.test(path)) return null;
+
+  const origin = newsletterDashboardOrigin(env);
+  if (!origin || origin === new URL(request.url).origin) return null;
+
+  try {
+    const lookupUrl = new URL('/api/public/redirect', origin);
+    lookupUrl.searchParams.set('path', path);
+    const response = await fetch(new Request(lookupUrl, {
+      headers: { Accept: 'application/json' },
+      redirect: 'manual',
+    }));
+    if (!response.ok) return null;
+
+    const destination = String((await response.json())?.destination || '');
+    if (!(/^\/(?!\/)/.test(destination) || /^https:\/\//i.test(destination))) return null;
+
+    return new Response(null, {
+      status: 302,
+      headers: {
+        'Cache-Control': 'no-store',
+        Location: destination,
+      },
+    });
+  } catch (error) {
+    console.error('Newsletter path redirect lookup failed:', error);
+    return null;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -231,6 +277,9 @@ export default {
       const chunkedWasm = await serveChunkedGameWasm(request, env, pathname);
       if (chunkedWasm) return chunkedWasm;
     }
+
+    const pathRedirect = await resolvePathRedirect(request, env, canonicalPath);
+    if (pathRedirect) return pathRedirect;
 
     return serveAssets(request, env);
   },

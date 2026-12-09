@@ -185,14 +185,47 @@ test('every deployed path must run the access Worker', () => {
 });
 
 test('main app routes still use existing assets; /newsletter needs a link with or without a slash', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('Not found', { status: 404 });
   const { env, fetched } = setup();
-  for (const path of ['/', '/index.html', '/shop', '/assets/app.js']) {
-    assert.equal((await worker.fetch(new Request(origin + path), env)).status, 200);
+  try {
+    for (const path of ['/', '/index.html', '/shop', '/assets/app.js']) {
+      assert.equal((await worker.fetch(new Request(origin + path), env)).status, 200);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
   }
   assert.equal(fetched.length, 4);
   for (const path of ['/newsletter', '/newsletter/', '/newsletter/index.html']) {
     assert.equal((await worker.fetch(new Request(origin + path), env)).status, 403);
     assert.equal((await worker.fetch(new Request(origin + path + '?token=' + token()), env)).status, 200);
+  }
+});
+
+test('dashboard-managed paths redirect on the app domain without overriding protected routes', async () => {
+  const dashboardRequests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (request) => {
+    dashboardRequests.push(request);
+    const path = new URL(request.url).searchParams.get('path');
+    return path?.toLowerCase() === '/my'
+      ? Response.json({ destination: 'https://example.com/malaysia' })
+      : new Response('Not found', { status: 404 });
+  };
+  try {
+    const { env } = setup();
+    const redirect = await worker.fetch(new Request(origin + '/MY?utm_source=test'), env);
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.headers.get('Location'), 'https://example.com/malaysia');
+    assert.equal(redirect.headers.get('Cache-Control'), 'no-store');
+    assert.equal(dashboardRequests[0].url, 'https://dashboard.example.test/api/public/redirect?path=%2FMY');
+
+    const missing = await worker.fetch(new Request(origin + '/unknown'), env);
+    assert.equal(missing.status, 200);
+    assert.equal((await worker.fetch(new Request(origin + '/newsletter'), env)).status, 403);
+    assert.equal(dashboardRequests.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });
 
