@@ -1,7 +1,17 @@
 const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term'];
 
-// The deployed Cloudflare API Worker exposes the published-only campaign here.
-const publishedCampaignPath = '/api/newsletter/campaign';
+function publishedCampaignUrl(pathname = '/landing/', search = '') {
+  const path = pathname.startsWith('/newsletter')
+    ? '/newsletter/campaign.json'
+    : '/landing/campaign.json';
+  const incoming = new URLSearchParams(search);
+  const params = new URLSearchParams({
+    country: incoming.get('country') || 'my',
+  });
+  const locale = incoming.get('locale');
+  if (locale) params.set('locale', locale);
+  return `${path}?${params}`;
+}
 
 function protectedMediaPath(value) {
   if (typeof value !== 'string') return '';
@@ -48,9 +58,14 @@ export function mergePublishedCampaign(fallback, published) {
   };
 }
 
-export async function loadPublishedCampaign(fallback, fetchImpl = fetch) {
+export async function loadPublishedCampaign(
+  fallback,
+  fetchImpl = fetch,
+  pathname = '/landing/',
+  search = '',
+) {
   try {
-    const response = await fetchImpl(publishedCampaignPath, {
+    const response = await fetchImpl(publishedCampaignUrl(pathname, search), {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',

@@ -51,13 +51,22 @@ test('published template campaign selects the active template and protects uploa
   const loaded = await loadPublishedCampaign(campaign, async (url, options) => {
     requested.push({ url, options });
     return Response.json(published);
-  });
+  }, '/landing/', '?country=id&locale=id-ID&utm_source=newsletter');
   assert.equal(activeTemplate(loaded).id, 'template-2');
   assert.equal(activeTemplate(loaded).video.src, '/uploads/two.mp4');
   assert.equal(activeTemplate(loaded).video.poster, '/uploads/two.webp');
-  assert.equal(requested[0].url, '/api/newsletter/campaign');
+  assert.equal(requested[0].url, '/landing/campaign.json?country=id&locale=id-ID');
   assert.equal(requested[0].options.method, 'GET');
   assert.equal(requested[0].options.cache, 'no-store');
+});
+
+test('protected newsletter loads its campaign endpoint without forwarding unrelated parameters', async () => {
+  const requested = [];
+  await loadPublishedCampaign(campaign, async (url) => {
+    requested.push(url);
+    return Response.json(campaign);
+  }, '/newsletter/', '?country=sg&locale=zh-SG&token=secret');
+  assert.equal(requested[0], '/newsletter/campaign.json?country=sg&locale=zh-SG');
 });
 
 test('invalid or unavailable public campaign keeps the bundled fallback', async () => {

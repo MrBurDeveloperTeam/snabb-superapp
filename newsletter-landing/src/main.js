@@ -31,7 +31,12 @@ function renderLargeHeader(element, template) {
 }
 
 async function start() {
-  const campaign = await loadPublishedCampaign(bundledCampaign);
+  const campaign = await loadPublishedCampaign(
+    bundledCampaign,
+    fetch,
+    window.location.pathname,
+    window.location.search,
+  );
   const template = activeTemplate(campaign);
   const destination = (placement) => destinationUrl(
     campaign.appUrl,
