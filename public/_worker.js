@@ -233,16 +233,44 @@ async function resolvePathRedirect(request, env, canonicalPath) {
       headers: { Accept: 'application/json' },
       redirect: 'manual',
     }));
-    if (!response.ok) return null;
+    if (response.ok) {
+      const destination = String((await response.json())?.destination || '');
+      if (!(/^\/(?!\/)/.test(destination) || /^https:\/\//i.test(destination))) return null;
 
-    const destination = String((await response.json())?.destination || '');
-    if (!(/^\/(?!\/)/.test(destination) || /^https:\/\//i.test(destination))) return null;
+      return new Response(null, {
+        status: 302,
+        headers: {
+          'Cache-Control': 'no-store',
+          Location: destination,
+        },
+      });
+    }
+
+    // Every market created in the dashboard gets a short path automatically,
+    // even when the admin has not added an explicit redirect entry.
+    const country = path.slice(1).toLowerCase();
+    const campaignUrl = new URL('/api/public/campaign', origin);
+    campaignUrl.searchParams.set('country', country);
+    const campaignResponse = await fetch(new Request(campaignUrl, {
+      headers: { Accept: 'application/json' },
+      redirect: 'manual',
+    }));
+    if (!campaignResponse.ok) return null;
+
+    const campaign = await campaignResponse.json();
+    const marketCode = String(campaign?.market?.path || campaign?.market?.countryCode || '').toLowerCase();
+    const locale = String(campaign?.market?.defaultLocale || campaign?.market?.locale || '');
+    if (marketCode !== country || !locale) return null;
+
+    const destination = new URL('/landing/', request.url);
+    destination.searchParams.set('country', country);
+    destination.searchParams.set('locale', locale);
 
     return new Response(null, {
       status: 302,
       headers: {
         'Cache-Control': 'no-store',
-        Location: destination,
+        Location: `${destination.pathname}${destination.search}`,
       },
     });
   } catch (error) {

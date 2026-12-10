@@ -207,10 +207,18 @@ test('dashboard-managed paths redirect on the app domain without overriding prot
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (request) => {
     dashboardRequests.push(request);
-    const path = new URL(request.url).searchParams.get('path');
-    return path?.toLowerCase() === '/my'
-      ? Response.json({ destination: 'https://example.com/malaysia' })
-      : new Response('Not found', { status: 404 });
+    const url = new URL(request.url);
+    if (url.pathname === '/api/public/redirect') {
+      return url.searchParams.get('path')?.toLowerCase() === '/my'
+        ? Response.json({ destination: 'https://example.com/malaysia' })
+        : new Response('Not found', { status: 404 });
+    }
+    if (url.pathname === '/api/public/campaign' && url.searchParams.get('country') === 'sg') {
+      return Response.json({
+        market: { path: 'sg', countryCode: 'SG', defaultLocale: 'en-SG' },
+      });
+    }
+    return new Response('Not found', { status: 404 });
   };
   try {
     const { env } = setup();
@@ -220,10 +228,20 @@ test('dashboard-managed paths redirect on the app domain without overriding prot
     assert.equal(redirect.headers.get('Cache-Control'), 'no-store');
     assert.equal(dashboardRequests[0].url, 'https://dashboard.example.test/api/public/redirect?path=%2FMY');
 
+    const automatic = await worker.fetch(new Request(origin + '/SG'), env);
+    assert.equal(automatic.status, 302);
+    assert.equal(automatic.headers.get('Location'), '/landing/?country=sg&locale=en-SG');
+
     const missing = await worker.fetch(new Request(origin + '/unknown'), env);
     assert.equal(missing.status, 200);
     assert.equal((await worker.fetch(new Request(origin + '/newsletter'), env)).status, 403);
-    assert.equal(dashboardRequests.length, 2);
+    assert.deepEqual(dashboardRequests.map((request) => request.url), [
+      'https://dashboard.example.test/api/public/redirect?path=%2FMY',
+      'https://dashboard.example.test/api/public/redirect?path=%2FSG',
+      'https://dashboard.example.test/api/public/campaign?country=sg',
+      'https://dashboard.example.test/api/public/redirect?path=%2Funknown',
+      'https://dashboard.example.test/api/public/campaign?country=unknown',
+    ]);
   } finally {
     globalThis.fetch = originalFetch;
   }
